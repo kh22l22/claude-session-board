@@ -20,7 +20,8 @@ h1{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
 button,select,input[type=search],.go{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:5px 12px;text-decoration:none}
 button,.go{cursor:pointer}
 button:hover,.go:hover{border-color:var(--sub)}
-input[type=search]{width:190px}
+input[type=search]{width:120px}
+#unhide{font-size:13px}
 label{color:var(--sub);font-size:13px}
 #tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
 .tile{text-align:left;padding:11px 14px;border-radius:14px;box-shadow:var(--shadow)}
@@ -58,7 +59,7 @@ details summary{cursor:pointer;margin:24px 0 10px;font-weight:600;color:var(--su
   <label><input type="checkbox" id="done"> <span data-t="alsoNew"></span></label>
   <button id="notify"></button>
   <button id="test" data-t="test"></button>
-  <button id="unhide" data-t="unhide"></button>
+  <button id="unhide" data-t="unhide" hidden></button>
 </header>
 <nav class="wrap" id="tiles"></nav>
 <main class="wrap" id="main"></main>
@@ -153,6 +154,7 @@ function card(c, color) {
 
 function render() {
   if (!latest) return;
+  $("unhide").hidden = !hidden.size;
   const main = $("main"), tiles = $("tiles"), q = $("q").value.trim().toLowerCase();
   main.textContent = "";
   tiles.textContent = "";
