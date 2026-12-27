@@ -2,6 +2,8 @@
 
 [← README](../README.md)
 
+![The board with made-up sessions](images/screenshot.en.png)
+
 ## Using the board
 
 - **Tiles** at the top count each state. Click one to show only that state.
