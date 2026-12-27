@@ -17,12 +17,12 @@ header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:20px;
 h1{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
 .logo{width:28px;height:28px}
 #status{color:var(--sub);font-size:12.5px;margin-right:auto}
-button,input[type=search],.go{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:5px 12px;text-decoration:none}
+button,select,input[type=search],.go{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:5px 12px;text-decoration:none}
 button,.go{cursor:pointer}
 button:hover,.go:hover{border-color:var(--sub)}
 input[type=search]{width:190px}
 label{color:var(--sub);font-size:13px}
-#tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
 .tile{text-align:left;padding:11px 14px;border-radius:14px;box-shadow:var(--shadow)}
 .tile b{display:block;font-size:26px;line-height:1.2;color:var(--c)}
 .tile span{color:var(--sub);font-size:12.5px}
@@ -53,6 +53,8 @@ details summary{cursor:pointer;margin:24px 0 10px;font-weight:600;color:var(--su
   <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#d9730d"/><path d="M7 9h8v14H7zM18 9h7v8h-7z" fill="#fff"/></svg><span data-t="name"></span></h1>
   <span id="status"></span>
   <input type="search" id="q">
+  <select id="days"></select>
+  <label><input type="checkbox" id="arch"> <span data-t="withArchived"></span></label>
   <label><input type="checkbox" id="done"> <span data-t="alsoNew"></span></label>
   <button id="notify"></button>
   <button id="test" data-t="test"></button>
@@ -66,31 +68,31 @@ const TEXT = {
   en: {name:"Session Board", waiting:"Waiting for you", failed:"Failed", decide:"Next decision", unread:"New results", working:"Working", idle:"Everything else",
     open:"Open session", hide:"Hide", unhide:"Show hidden", search:"Search", alsoNew:"Alert on new results too", test:"Test alert",
     notifyOff:"Turn on alerts", notifyOn:"Alerts on", notifyBlocked:"Alerts blocked (browser settings)", allowFirst:"Press “Turn on alerts” and allow it first.",
-    testTitle:"Test alert", testBody:"Click to open", loading:"Loading", updated:"updated {t} · last {d} days", offline:"Cannot reach the server. Run start.cmd again.",
+    testTitle:"Test alert", testBody:"Click to open", loading:"Loading", updated:"updated {t}", offline:"Cannot reach the server. Run start.cmd again.",
     none:"No sessions found. Use the Code tab of the Claude desktop app at least once, or see the troubleshooting guide.", clear:"Nothing to show.",
     skipped:"{n} sessions use an unknown format and were skipped.", approval:"Needs approval or input", blocked:"Blocked. Open the session to check.",
-    untitled:"(untitled)", noFolder:"No folder", scheduled:"Scheduled", failedBefore:"{n} earlier failures", demo:"Demo data"},
+    untitled:"(untitled)", noFolder:"No folder", scheduled:"Scheduled", failedBefore:"{n} earlier failures", all:"All", lastDays:"Last {d} days", allTime:"All time", withArchived:"Include archived", archived:"Archived", demo:"Demo data"},
   ko: {name:"세션 상황판", waiting:"답을 기다림", failed:"실패", decide:"다음 결정", unread:"새 결과", working:"작업 중", idle:"그 밖",
     open:"세션 열기", hide:"숨기기", unhide:"숨긴 카드 보이기", search:"검색", alsoNew:"새 결과도 알림", test:"시험 알림",
     notifyOff:"알림 켜기", notifyOn:"알림 켜짐", notifyBlocked:"알림 차단됨 (브라우저 설정)", allowFirst:"먼저 '알림 켜기'를 눌러 허용해 주세요.",
-    testTitle:"시험 알림", testBody:"누르면 열립니다", loading:"불러오는 중", updated:"{t} 갱신 · 최근 {d}일", offline:"서버에 연결할 수 없습니다. start.cmd 를 다시 실행해 주세요.",
+    testTitle:"시험 알림", testBody:"누르면 열립니다", loading:"불러오는 중", updated:"{t} 갱신", offline:"서버에 연결할 수 없습니다. start.cmd 를 다시 실행해 주세요.",
     none:"세션을 찾지 못했습니다. Claude 데스크톱 앱의 Code 탭을 한 번 이상 쓰거나, 설명서의 문제 해결을 보세요.", clear:"보여 줄 카드가 없습니다.",
     skipped:"형식이 달라 건너뛴 세션 {n}개", approval:"승인 또는 입력이 필요합니다", blocked:"막혀 있습니다. 세션에서 확인해 주세요.",
-    untitled:"(제목 없음)", noFolder:"폴더 없음", scheduled:"예약 작업", failedBefore:"이전 실패 {n}회", demo:"데모 데이터"},
+    untitled:"(제목 없음)", noFolder:"폴더 없음", scheduled:"예약 작업", failedBefore:"이전 실패 {n}회", all:"전체", lastDays:"최근 {d}일", allTime:"전체 기간", withArchived:"보관 포함", archived:"보관됨", demo:"데모 데이터"},
   ja: {name:"セッションボード", waiting:"返事待ち", failed:"失敗", decide:"次の判断", unread:"新しい結果", working:"作業中", idle:"その他",
     open:"セッションを開く", hide:"隠す", unhide:"隠したカードを表示", search:"検索", alsoNew:"新しい結果も通知", test:"通知テスト",
     notifyOff:"通知をオンにする", notifyOn:"通知オン", notifyBlocked:"通知がブロックされています", allowFirst:"先に「通知をオンにする」で許可してください。",
-    testTitle:"通知テスト", testBody:"クリックで開きます", loading:"読み込み中", updated:"{t} 更新 · 直近{d}日", offline:"サーバーに接続できません。start.cmd をもう一度実行してください。",
+    testTitle:"通知テスト", testBody:"クリックで開きます", loading:"読み込み中", updated:"{t} 更新", offline:"サーバーに接続できません。start.cmd をもう一度実行してください。",
     none:"セッションが見つかりません。Claude デスクトップアプリの Code タブを一度使ってください。", clear:"表示するカードはありません。",
     skipped:"形式が違うため {n} 件を省きました", approval:"承認または入力が必要です", blocked:"止まっています。セッションで確認してください。",
-    untitled:"(無題)", noFolder:"フォルダーなし", scheduled:"定期タスク", failedBefore:"過去の失敗 {n} 回", demo:"デモデータ"},
+    untitled:"(無題)", noFolder:"フォルダーなし", scheduled:"定期タスク", failedBefore:"過去の失敗 {n} 回", all:"すべて", lastDays:"直近{d}日", allTime:"全期間", withArchived:"アーカイブも表示", archived:"アーカイブ", demo:"デモデータ"},
   zh: {name:"会话看板", waiting:"等你回复", failed:"失败", decide:"下一步决定", unread:"新结果", working:"进行中", idle:"其他",
     open:"打开会话", hide:"隐藏", unhide:"显示已隐藏", search:"搜索", alsoNew:"新结果也提醒", test:"测试提醒",
     notifyOff:"开启提醒", notifyOn:"提醒已开启", notifyBlocked:"提醒被浏览器阻止", allowFirst:"请先点击“开启提醒”并允许。",
-    testTitle:"测试提醒", testBody:"点击打开", loading:"加载中", updated:"{t} 更新 · 最近 {d} 天", offline:"无法连接服务器,请重新运行 start.cmd。",
+    testTitle:"测试提醒", testBody:"点击打开", loading:"加载中", updated:"{t} 更新", offline:"无法连接服务器,请重新运行 start.cmd。",
     none:"没有找到会话。请先使用一次 Claude 桌面应用的 Code 标签页。", clear:"没有可显示的卡片。",
     skipped:"有 {n} 个会话格式不同,已跳过", approval:"需要批准或输入", blocked:"已受阻,请到会话中查看。",
-    untitled:"(无标题)", noFolder:"无文件夹", scheduled:"定时任务", failedBefore:"此前失败 {n} 次", demo:"演示数据"},
+    untitled:"(无标题)", noFolder:"无文件夹", scheduled:"定时任务", failedBefore:"此前失败 {n} 次", all:"全部", lastDays:"最近 {d} 天", allTime:"全部时间", withArchived:"包含归档", archived:"已归档", demo:"演示数据"},
 };
 const params = new URLSearchParams(location.search);
 const wanted = (params.get("lang") || navigator.language || "en").slice(0, 2);
@@ -103,8 +105,9 @@ const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || 
 let hidden = new Set(store("hidden") || []);
 let seen = null;          // the first poll only records a baseline, without alerts
 let latest = null;
-let only = "";            // state picked from the tiles
+let picked = new Set(store("picked") || []);   // states picked from the tiles; empty = all
 let idleOpen = false;
+const started = Date.now();
 const link = id => id.startsWith("demo_") ? "#" : "claude://claude.ai/epitaxy/" + encodeURIComponent(id);
 const fill = (s, values) => s.replace(/\{(\w)\}/g, (_, k) => values[k]);
 
@@ -127,6 +130,7 @@ function card(c, color) {
   box.style.setProperty("--c", color);
   const meta = el("div", "meta");
   meta.append(el("span", "chip", c.folder || T.noFolder), el("span", "", ago(c.at)));
+  if (c.archived) meta.append(el("span", "chip", T.archived));
   if (c.scheduled) meta.append(el("span", "chip", T.scheduled));
   if (c.failedBefore) meta.append(el("span", "chip", fill(T.failedBefore, { n: c.failedBefore })));
   box.append(el("div", "title", c.title || T.untitled), meta);
@@ -155,25 +159,32 @@ function render() {
   const visible = latest.cards.filter(c => !hidden.has(hideKey(c)) &&
     (!q || [c.title, c.folder, c.ask, c.recap].join(" ").toLowerCase().includes(q)));
   let need = 0, shown = 0;
+  const pick = states => { picked = states; store("picked", [...picked]); render(); };
+  const addTile = (label, count, color, pressed, onclick) => {
+    const tile = el("button", "tile" + (count ? "" : " zero"));
+    tile.style.setProperty("--c", color);
+    tile.setAttribute("aria-pressed", pressed);
+    tile.append(el("b", "", String(count)), el("span", "", label));
+    tile.onclick = onclick;
+    tiles.append(tile);
+  };
+  addTile(T.all, visible.length, "var(--fg)", !picked.size, () => pick(new Set()));
   for (const [state, color] of GROUPS) {
     const list = visible.filter(c => c.state === state);
     if (state === "waiting" || state === "failed") need += list.length;
-    if (state !== "idle") {
-      const tile = el("button", "tile" + (list.length ? "" : " zero"));
-      tile.style.setProperty("--c", color);
-      tile.setAttribute("aria-pressed", only === state);
-      tile.append(el("b", "", String(list.length)), el("span", "", T[state]));
-      tile.onclick = () => { only = only === state ? "" : state; render(); };
-      tiles.append(tile);
-    }
-    if (!list.length || (only && only !== state)) continue;
+    addTile(T[state], list.length, color, picked.has(state), () => {
+      const next = new Set(picked);
+      next.has(state) ? next.delete(state) : next.add(state);
+      pick(next);
+    });
+    if (!list.length || (picked.size && !picked.has(state))) continue;
     shown += list.length;
     const grid = el("div", "grid");
     for (const c of list) grid.append(card(c, color));
     if (state === "idle") {
       const d = el("details"), s = el("summary", "", T.idle + " " + list.length);
-      d.open = idleOpen || !!q;
-      d.ontoggle = () => { idleOpen = d.open; };
+      d.open = idleOpen || !!q || picked.has("idle");
+      d.ontoggle = () => { if (!q && !picked.has("idle")) idleOpen = d.open; };
       d.append(s, grid);
       main.append(d);
     } else {
@@ -197,9 +208,11 @@ function alertFor(title, body, id, tag) {
 function notifyNew(cards) {
   const kinds = ["waiting", "failed", "decide"].concat($("done").checked ? ["unread"] : []);
   const now = cards.filter(c => c.key);
+  // widening the period must not alert for old sessions
+  const fresh = c => c.at > started - 600000;
   if (seen) {
     for (const c of now) {
-      if (kinds.includes(c.state) && !seen.has(c.key)) alertFor(T[c.state] + ": " + (c.title || T.untitled), question(c) || c.recap, c.id, c.key);
+      if (kinds.includes(c.state) && !seen.has(c.key) && fresh(c)) alertFor(T[c.state] + ": " + (c.title || T.untitled), question(c) || c.recap, c.id, c.key);
     }
   } else {
     seen = new Set();
@@ -209,13 +222,13 @@ function notifyNew(cards) {
 
 async function tick() {
   try {
-    const r = await fetch("/api/sessions?lang=" + LANG);
+    const r = await fetch("/api/sessions?lang=" + LANG + "&days=" + $("days").value + ($("arch").checked ? "&archived=1" : ""));
     if (!r.ok) throw new Error(r.status);
     latest = await r.json();
     notifyNew(latest.cards);
     // do not redraw while the user is pointing at a card or selecting text
     if (!getSelection().toString() && !document.querySelector(".card:hover")) render();
-    $("status").textContent = (latest.demo ? T.demo + " · " : "") + fill(T.updated, { t: new Date().toLocaleTimeString(LANG), d: latest.days });
+    $("status").textContent = (latest.demo ? T.demo + " · " : "") + fill(T.updated, { t: new Date().toLocaleTimeString(LANG) });
   } catch (e) {
     $("status").textContent = T.offline;
     document.title = "(!) " + T.name;
@@ -231,6 +244,15 @@ document.title = T.name;
 document.querySelectorAll("[data-t]").forEach(e => { e.textContent = T[e.dataset.t]; });
 $("q").placeholder = T.search;
 $("q").oninput = render;
+for (const [value, label] of [["14", fill(T.lastDays, { d: 14 })], ["30", fill(T.lastDays, { d: 30 })], ["0", T.allTime]]) {
+  const o = el("option", "", label);
+  o.value = value;
+  $("days").append(o);
+}
+$("days").value = store("days") || "14";
+$("arch").checked = !!store("arch");
+$("days").onchange = () => { store("days", $("days").value); tick(); };
+$("arch").onchange = () => { store("arch", $("arch").checked); tick(); };
 $("status").textContent = T.loading;
 $("notify").onclick = async () => { if ("Notification" in window) await Notification.requestPermission(); notifyLabel(); };
 $("test").onclick = () => {

@@ -6,7 +6,8 @@
 
 ## Using the board
 
-- **Tiles** at the top count each state. Click one to show only that state.
+- **Tiles** at the top count each state. Click one or more to show just those; **All** resets.
+- **Period** (14 days, 30 days, all time) and **Include archived** widen what is listed. Archived sessions appear under Everything else.
 - **Search** filters by title, folder, question and recap.
 - **Hide** removes a card until the session changes. **Show hidden** brings all back.
 - **Alerts** fire for new waiting, failed and next-decision items. Tick **Alert on new results too** for finished work. The tab must stay open.
@@ -16,7 +17,7 @@
 
 | Environment variable | Default | Meaning |
 | --- | --- | --- |
-| `BOARD_DAYS` | `14` | Show sessions active within this many days |
+| `BOARD_DAYS` | `14` | Server default when no period is chosen on the page |
 | `BOARD_PORT` | `8787` | Port (`start.cmd` and `stop.cmd` assume 8787) |
 | `BOARD_CLAUDE_DIR` | auto | The app folder that contains `claude-code-sessions` |
 

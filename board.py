@@ -121,7 +121,7 @@ def folder_name(path):
     return "" if name.startswith("scratch-") else name
 
 
-def snapshot():
+def snapshot(days=DAYS, archived=False):
     now = time.time() * 1000
     procs = live_status()
     cards = []
@@ -130,17 +130,20 @@ def snapshot():
     records = [d for d in map(load, paths) if isinstance(d, dict) and d.get("sessionId")]
     skipped = 0
     for d in records:
-        if d.get("isArchived"):
+        if d.get("isArchived") and not archived:
             continue
         at = d.get("lastActivityAt") or 0
         proc = procs.get(d["sessionId"])
-        if not proc and now - at > DAYS * 86400000:
+        if days and not proc and now - at > days * 86400000:  # days=0 means everything
             continue
         try:
             state, ask, recap, options, key = classify(d, proc)
         except (AttributeError, TypeError, KeyError):  # another app version with a different shape
             skipped += 1
             continue
+        # archived sessions never ask for attention
+        if d.get("isArchived"):
+            state, key = "idle", ""
         # fold away results older than UNREAD_DAYS
         if state == "unread" and now - at > UNREAD_DAYS * 86400000:
             state, key = "idle", ""
@@ -156,6 +159,7 @@ def snapshot():
             "at": at,
             "key": d["sessionId"] + "|" + key if key else "",
             "scheduled": False,
+            "archived": bool(d.get("isArchived")),
             "failedBefore": 0,
         }
         task = d.get("scheduledTaskId")
@@ -177,7 +181,7 @@ def snapshot():
                 cards.append(c)
 
     cards.sort(key=lambda c: -c["at"])
-    return {"now": now, "days": DAYS, "scanned": len(records), "skipped": skipped, "cards": cards}
+    return {"now": now, "days": days, "scanned": len(records), "skipped": skipped, "cards": cards}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -187,11 +191,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         url = urlsplit(self.path)
         if url.path == "/api/sessions":
+            query = parse_qs(url.query)
+            days = query.get("days", [""])[0]
+            days = min(int(days), 36500) if days.isdecimal() else DAYS
             if DEMO:
                 import demo
-                data = demo.snapshot(parse_qs(url.query).get("lang", ["en"])[0], DAYS)
+                data = demo.snapshot(query.get("lang", ["en"])[0], days)
             else:
-                data = snapshot()
+                data = snapshot(days, query.get("archived") == ["1"])
             body = json.dumps(data, ensure_ascii=False).encode("utf-8", "replace")
             kind = "application/json; charset=utf-8"
         elif url.path == "/":

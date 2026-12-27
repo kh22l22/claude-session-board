@@ -63,6 +63,7 @@ def snapshot(lang, days):
             "at": now - minutes * 60000,
             "key": "" if state in ("working", "idle") else "demo_%d|%s" % (i, state),
             "scheduled": scheduled,
+            "archived": False,
             "failedBefore": failed,
         })
     return {"now": now, "days": days, "demo": True, "scanned": len(cards), "skipped": 0, "cards": cards}
