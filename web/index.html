@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Board</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23d9730d'/><path d='M7 9h8v14H7zM18 9h7v8h-7z' fill='white'/></svg>">
+<style>
+:root{--bg:#f7f6f3;--card:#fff;--fg:#1d1c1a;--sub:#6d6a63;--line:#e6e3dc;--shadow:0 1px 2px rgba(30,25,15,.05),0 6px 18px rgba(30,25,15,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#151413;--card:#201f1d;--fg:#eeede9;--sub:#a5a29a;--line:#34322e;--shadow:none}}
+*{box-sizing:border-box}
+:lang(zh) body,body:lang(zh){font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+body:lang(ja){font-family:"Segoe UI","Yu Gothic UI","Meiryo",sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 "Segoe UI","Malgun Gothic","Yu Gothic UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding-left:24px;padding-right:24px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:20px;padding-bottom:14px}
+h1{font-size:19px;margin:0;display:flex;align-items:center;gap:10px}
+.logo{width:28px;height:28px}
+#status{color:var(--sub);font-size:12.5px;margin-right:auto}
+button,input[type=search],.go{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:9px;padding:5px 12px;text-decoration:none}
+button,.go{cursor:pointer}
+button:hover,.go:hover{border-color:var(--sub)}
+input[type=search]{width:190px}
+label{color:var(--sub);font-size:13px}
+#tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.tile{text-align:left;padding:11px 14px;border-radius:14px;box-shadow:var(--shadow)}
+.tile b{display:block;font-size:26px;line-height:1.2;color:var(--c)}
+.tile span{color:var(--sub);font-size:12.5px}
+.tile[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.tile.zero b{color:var(--sub);opacity:.5}
+main{padding-top:6px;padding-bottom:48px}
+h2{font-size:13.5px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2:before,summary i{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);overflow-wrap:anywhere;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--c)}
+.title{font-weight:650;font-size:14.5px}
+.meta{color:var(--sub);font-size:12px;display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:0 8px}
+.ask{margin:10px 0 0;font-weight:600;background:color-mix(in srgb,var(--c) 10%,transparent);border-radius:10px;padding:8px 11px}
+.recap{margin:9px 0 0;color:var(--sub);font-size:13px}
+ul{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+li{border:1px solid var(--line);border-radius:8px;padding:3px 10px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:12px}
+.go{border-color:var(--c);color:var(--fg);font-weight:600}
+.hide{border:0;background:none;color:var(--sub);font-size:12px}
+details summary{cursor:pointer;margin:24px 0 10px;font-weight:600;color:var(--sub)}
+.note{color:var(--sub);text-align:center;padding:48px 0}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#d9730d"/><path d="M7 9h8v14H7zM18 9h7v8h-7z" fill="#fff"/></svg><span data-t="name"></span></h1>
+  <span id="status"></span>
+  <input type="search" id="q">
+  <label><input type="checkbox" id="done"> <span data-t="alsoNew"></span></label>
+  <button id="notify"></button>
+  <button id="test" data-t="test"></button>
+  <button id="unhide" data-t="unhide"></button>
+</header>
+<nav class="wrap" id="tiles"></nav>
+<main class="wrap" id="main"></main>
+<script>
+"use strict";
+const TEXT = {
+  en: {name:"Session Board", waiting:"Waiting for you", failed:"Failed", decide:"Next decision", unread:"New results", working:"Working", idle:"Everything else",
+    open:"Open session", hide:"Hide", unhide:"Show hidden", search:"Search", alsoNew:"Alert on new results too", test:"Test alert",
+    notifyOff:"Turn on alerts", notifyOn:"Alerts on", notifyBlocked:"Alerts blocked (browser settings)", allowFirst:"Press “Turn on alerts” and allow it first.",
+    testTitle:"Test alert", testBody:"Click to open", loading:"Loading", updated:"updated {t} · last {d} days", offline:"Cannot reach the server. Run start.cmd again.",
+    none:"No sessions found. Use the Code tab of the Claude desktop app at least once, or see the troubleshooting guide.", clear:"Nothing to show.",
+    skipped:"{n} sessions use an unknown format and were skipped.", approval:"Needs approval or input", blocked:"Blocked. Open the session to check.",
+    untitled:"(untitled)", noFolder:"No folder", scheduled:"Scheduled", failedBefore:"{n} earlier failures", demo:"Demo data"},
+  ko: {name:"세션 상황판", waiting:"답을 기다림", failed:"실패", decide:"다음 결정", unread:"새 결과", working:"작업 중", idle:"그 밖",
+    open:"세션 열기", hide:"숨기기", unhide:"숨긴 카드 보이기", search:"검색", alsoNew:"새 결과도 알림", test:"시험 알림",
+    notifyOff:"알림 켜기", notifyOn:"알림 켜짐", notifyBlocked:"알림 차단됨 (브라우저 설정)", allowFirst:"먼저 '알림 켜기'를 눌러 허용해 주세요.",
+    testTitle:"시험 알림", testBody:"누르면 열립니다", loading:"불러오는 중", updated:"{t} 갱신 · 최근 {d}일", offline:"서버에 연결할 수 없습니다. start.cmd 를 다시 실행해 주세요.",
+    none:"세션을 찾지 못했습니다. Claude 데스크톱 앱의 Code 탭을 한 번 이상 쓰거나, 설명서의 문제 해결을 보세요.", clear:"보여 줄 카드가 없습니다.",
+    skipped:"형식이 달라 건너뛴 세션 {n}개", approval:"승인 또는 입력이 필요합니다", blocked:"막혀 있습니다. 세션에서 확인해 주세요.",
+    untitled:"(제목 없음)", noFolder:"폴더 없음", scheduled:"예약 작업", failedBefore:"이전 실패 {n}회", demo:"데모 데이터"},
+  ja: {name:"セッションボード", waiting:"返事待ち", failed:"失敗", decide:"次の判断", unread:"新しい結果", working:"作業中", idle:"その他",
+    open:"セッションを開く", hide:"隠す", unhide:"隠したカードを表示", search:"検索", alsoNew:"新しい結果も通知", test:"通知テスト",
+    notifyOff:"通知をオンにする", notifyOn:"通知オン", notifyBlocked:"通知がブロックされています", allowFirst:"先に「通知をオンにする」で許可してください。",
+    testTitle:"通知テスト", testBody:"クリックで開きます", loading:"読み込み中", updated:"{t} 更新 · 直近{d}日", offline:"サーバーに接続できません。start.cmd をもう一度実行してください。",
+    none:"セッションが見つかりません。Claude デスクトップアプリの Code タブを一度使ってください。", clear:"表示するカードはありません。",
+    skipped:"形式が違うため {n} 件を省きました", approval:"承認または入力が必要です", blocked:"止まっています。セッションで確認してください。",
+    untitled:"(無題)", noFolder:"フォルダーなし", scheduled:"定期タスク", failedBefore:"過去の失敗 {n} 回", demo:"デモデータ"},
+  zh: {name:"会话看板", waiting:"等你回复", failed:"失败", decide:"下一步决定", unread:"新结果", working:"进行中", idle:"其他",
+    open:"打开会话", hide:"隐藏", unhide:"显示已隐藏", search:"搜索", alsoNew:"新结果也提醒", test:"测试提醒",
+    notifyOff:"开启提醒", notifyOn:"提醒已开启", notifyBlocked:"提醒被浏览器阻止", allowFirst:"请先点击“开启提醒”并允许。",
+    testTitle:"测试提醒", testBody:"点击打开", loading:"加载中", updated:"{t} 更新 · 最近 {d} 天", offline:"无法连接服务器,请重新运行 start.cmd。",
+    none:"没有找到会话。请先使用一次 Claude 桌面应用的 Code 标签页。", clear:"没有可显示的卡片。",
+    skipped:"有 {n} 个会话格式不同,已跳过", approval:"需要批准或输入", blocked:"已受阻,请到会话中查看。",
+    untitled:"(无标题)", noFolder:"无文件夹", scheduled:"定时任务", failedBefore:"此前失败 {n} 次", demo:"演示数据"},
+};
+const params = new URLSearchParams(location.search);
+const wanted = (params.get("lang") || navigator.language || "en").slice(0, 2);
+const LANG = TEXT[wanted] ? wanted : "en";
+const T = TEXT[LANG];
+const GROUPS = [["waiting","#d9730d"],["failed","#d93a3a"],["decide","#7c4ddb"],["unread","#2f6fe4"],["working","#1f9d57"],["idle","#9a978f"]];
+
+const $ = id => document.getElementById(id);
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem(k) || "null") : localStorage.setItem(k, JSON.stringify(v));
+let hidden = new Set(store("hidden") || []);
+let seen = null;          // the first poll only records a baseline, without alerts
+let latest = null;
+let only = "";            // state picked from the tiles
+let idleOpen = false;
+const link = id => id.startsWith("demo_") ? "#" : "claude://claude.ai/epitaxy/" + encodeURIComponent(id);
+const fill = (s, values) => s.replace(/\{(\w)\}/g, (_, k) => values[k]);
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;   // never innerHTML: session text is untrusted
+  return e;
+}
+const rtf = new Intl.RelativeTimeFormat(LANG, { numeric: "always", style: "short" });
+function ago(ms) {
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  return m < 60 ? rtf.format(-m, "minute") : m < 1440 ? rtf.format(-Math.floor(m / 60), "hour") : rtf.format(-Math.floor(m / 1440), "day");
+}
+const hideKey = c => c.key || c.id + "|" + c.at;
+const question = c => c.approval ? T.approval + (c.ask ? ": " + c.ask : "") : c.ask || (c.state === "decide" ? T.blocked : "");
+
+function card(c, color) {
+  const box = el("article", "card");
+  box.style.setProperty("--c", color);
+  const meta = el("div", "meta");
+  meta.append(el("span", "chip", c.folder || T.noFolder), el("span", "", ago(c.at)));
+  if (c.scheduled) meta.append(el("span", "chip", T.scheduled));
+  if (c.failedBefore) meta.append(el("span", "chip", fill(T.failedBefore, { n: c.failedBefore })));
+  box.append(el("div", "title", c.title || T.untitled), meta);
+  if (question(c)) box.append(el("div", "ask", question(c)));
+  if (c.recap) box.append(el("div", "recap", c.recap));
+  if (c.options.length) {
+    const ul = el("ul");
+    for (const o of c.options) ul.append(el("li", "", o.line ? o.label + " — " + o.line : o.label));
+    box.append(ul);
+  }
+  const row = el("div", "row");
+  const go = el("a", "go", T.open + " →");
+  go.href = link(c.id);
+  const hide = el("button", "hide", T.hide);
+  hide.onclick = () => { hidden.add(hideKey(c)); store("hidden", [...hidden]); render(); };
+  row.append(go, hide);
+  box.append(row);
+  return box;
+}
+
+function render() {
+  if (!latest) return;
+  const main = $("main"), tiles = $("tiles"), q = $("q").value.trim().toLowerCase();
+  main.textContent = "";
+  tiles.textContent = "";
+  const visible = latest.cards.filter(c => !hidden.has(hideKey(c)) &&
+    (!q || [c.title, c.folder, c.ask, c.recap].join(" ").toLowerCase().includes(q)));
+  let need = 0, shown = 0;
+  for (const [state, color] of GROUPS) {
+    const list = visible.filter(c => c.state === state);
+    if (state === "waiting" || state === "failed") need += list.length;
+    if (state !== "idle") {
+      const tile = el("button", "tile" + (list.length ? "" : " zero"));
+      tile.style.setProperty("--c", color);
+      tile.setAttribute("aria-pressed", only === state);
+      tile.append(el("b", "", String(list.length)), el("span", "", T[state]));
+      tile.onclick = () => { only = only === state ? "" : state; render(); };
+      tiles.append(tile);
+    }
+    if (!list.length || (only && only !== state)) continue;
+    shown += list.length;
+    const grid = el("div", "grid");
+    for (const c of list) grid.append(card(c, color));
+    if (state === "idle") {
+      const d = el("details"), s = el("summary", "", T.idle + " " + list.length);
+      d.open = idleOpen || !!q;
+      d.ontoggle = () => { idleOpen = d.open; };
+      d.append(s, grid);
+      main.append(d);
+    } else {
+      const h = el("h2", "", T[state] + " " + list.length);
+      h.style.setProperty("--c", color);
+      main.append(h, grid);
+    }
+  }
+  if (!latest.scanned) main.append(el("p", "note", T.none));
+  else if (!shown) main.append(el("p", "note", T.clear));
+  if (latest.skipped) main.append(el("p", "note", fill(T.skipped, { n: latest.skipped })));
+  document.title = (need ? "(" + need + ") " : "") + T.name;
+}
+
+function alertFor(title, body, id, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const n = new Notification(title, { body, tag, requireInteraction: true });
+  n.onclick = () => { window.focus(); if (id && !id.startsWith("demo_")) location.href = link(id); n.close(); };
+}
+
+function notifyNew(cards) {
+  const kinds = ["waiting", "failed", "decide"].concat($("done").checked ? ["unread"] : []);
+  const now = cards.filter(c => c.key);
+  if (seen) {
+    for (const c of now) {
+      if (kinds.includes(c.state) && !seen.has(c.key)) alertFor(T[c.state] + ": " + (c.title || T.untitled), question(c) || c.recap, c.id, c.key);
+    }
+  } else {
+    seen = new Set();
+  }
+  now.forEach(c => seen.add(c.key));
+}
+
+async function tick() {
+  try {
+    const r = await fetch("/api/sessions?lang=" + LANG);
+    if (!r.ok) throw new Error(r.status);
+    latest = await r.json();
+    notifyNew(latest.cards);
+    // do not redraw while the user is pointing at a card or selecting text
+    if (!getSelection().toString() && !document.querySelector(".card:hover")) render();
+    $("status").textContent = (latest.demo ? T.demo + " · " : "") + fill(T.updated, { t: new Date().toLocaleTimeString(LANG), d: latest.days });
+  } catch (e) {
+    $("status").textContent = T.offline;
+    document.title = "(!) " + T.name;
+  }
+}
+
+function notifyLabel() {
+  const p = "Notification" in window ? Notification.permission : "denied";
+  $("notify").textContent = p === "granted" ? T.notifyOn : p === "denied" ? T.notifyBlocked : T.notifyOff;
+}
+document.documentElement.lang = LANG;
+document.title = T.name;
+document.querySelectorAll("[data-t]").forEach(e => { e.textContent = T[e.dataset.t]; });
+$("q").placeholder = T.search;
+$("q").oninput = render;
+$("status").textContent = T.loading;
+$("notify").onclick = async () => { if ("Notification" in window) await Notification.requestPermission(); notifyLabel(); };
+$("test").onclick = () => {
+  if (!("Notification" in window) || Notification.permission !== "granted") return alert(T.allowFirst);
+  const c = latest && latest.cards[0];
+  alertFor(T.testTitle, c ? T.testBody + ": " + (c.title || T.untitled) : "", c && c.id, "test");
+};
+$("done").checked = !!store("done");
+$("done").onchange = () => store("done", $("done").checked);
+$("unhide").onclick = () => { hidden.clear(); store("hidden", []); render(); };
+notifyLabel();
+tick();
+setInterval(tick, 5000);
+</script>
+</body>
+</html>
